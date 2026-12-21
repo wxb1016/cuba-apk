@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kuiz 3D Sains Tahun 6 | Kautsar vs Raihan vs Mia</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0f1e;
+      color: white;
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      user-select: none;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #ui-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 20px 20px 20px;
+      pointer-events: none;
+    }
+
+    #top-dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    #players-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .player-card {
+      background: rgba(20, 26, 48, 0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .player-card.active {
+      border-color: #ffd700;
+      box-shadow: 0 0 22px rgba(255, 215, 0, 0.55);
+      background: rgba(38, 44, 82, 0.95);
+      transform: translateY(-2px);
+    }
+
+    .player-avatar {
+      font-size: 1.9rem;
+      line-height: 1.1;
+      margin-bottom: 2px;
+    }
+
+    .player-name {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .kautsar-text { color: #ff7b7b; }
+    .raihan-text { color: #63b3ff; }
+    .mia-text { color: #c084fc; }
+
+    .player-score {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+    }
+
+    #donut-section {
+      background: rgba(16, 22, 42, 0.82);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 10px 14px 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .donut-header {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #dbe4ff;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .donut-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .donut-card {
+      background: rgba(11, 15, 32, 0.72);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .donut-wrapper {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .donut-wrapper canvas {
+      width: 86px;
+      height: 86px;
+      display: block;
+    }
+
+    .donut-center-text {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #b8c7ff;
+      pointer-events: none;
+    }
+
+    .donut-player-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .donut-legend {
+      font-size: 0.7rem;
+      color: #cfd8ff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot-green {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      margin-right: 3px;
+    }
+    .dot-red {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f87171;
+      margin-right: 3px;
+    }
+
+    #bottom-area {
+      margin-top: auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #question-panel {
+      width: 100%;
+      max-width: 860px;
+      background: rgba(10, 20, 40, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 14px 20px;
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 32px rgba(255, 215, 0, 0.3);
+      text-align: center;
+    }
+
+    #question-topic {
+      display: inline-block;
+      background: rgba(255, 215, 0, 0.15);
+      border: 1px solid #ffd700;
+      color: #ffd700;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    #question-text {
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #fff;
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+      line-height: 1.35;
+    }
+
+    #options-container {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .option-btn {
+      background: linear-gradient(145deg, #1e2a4a, #0f1424);
+      border: 2px solid #ffd700;
+      color: white;
+      padding: 10px 16px;
+      font-size: 0.98rem;
+      font-weight: bold;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 14px rgba(255, 215, 0, 0.22);
+      flex: 1;
+      min-width: 240px;
+      max-width: 390px;
+      text-align: left;
+      line-height: 1.3;
+    }
+
+    .option-btn:hover:not(.disabled) {
+      transform: scale(1.015);
+      box-shadow: 0 0 24px #ffd700;
+      background: linear-gradient(145deg, #2a3a6a, #1a1f3a);
+    }
+
+    .option-btn.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+      filter: grayscale(0.4);
+    }
+
+    .option-btn.correct-highlight {
+      border-color: #4ade80;
+      background: linear-gradient(145deg, #14532d, #052e16);
+      box-shadow: 0 0 20px #4ade80;
+      opacity: 1;
+    }
+
+    #feedback {
+      margin-top: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      min-height: 1.3rem;
+    }
+    .correct-feedback {
+      color: #7cfc00;
+      text-shadow: 0 0 10px #7cfc00;
+    }
+    .wrong-feedback {
+      color: #ff5c33;
+      text-shadow: 0 0 10px #ff4500;
+    }
+
+    #explanation {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e2e8ff;
+      background: rgba(30, 42, 74, 0.9);
+      border-left: 4px solid #ffd700;
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: left;
+      line-height: 1.4;
+      display: none;
+    }
+
+    #explanation.show {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #next-btn {
+      margin-top: 10px;
+      background: linear-gradient(145deg, #22c55e, #15803d);
+      color: white;
+      border: 2px solid #86efac;
+      padding: 10px 28px;
+      font-size: 1rem;
+      font-weight: 800;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.55);
+      transition: all 0.2s ease;
+      display: none;
+    }
+
+    #next-btn.show {
+      display: inline-block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    #next-btn:hover {
+      transform: scale(1.05);
+      background: linear-gradient(145deg, #16a34a, #166534);
+      box-shadow: 0 0 28px #4ade80;
+    }
+
+    #bottom-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 860px;
+      gap: 10px;
+    }
+
+    #player-turn-indicator {
+      background: rgba(0, 0, 0, 0.88);
+      color: #ffd700;
+      padding: 8px 22px;
+      border-radius: 40px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    #restart-btn {
+      background: #ffd700;
+      color: #0a0f1e;
+      border: none;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.45);
+      transition: all 0.2s;
+    }
+    #restart-btn:hover {
+      transform: scale(1.05);
+      background: #ffc000;
+    }
+
+    #loader {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 1.5rem;
+      z-index: 1000;
+      background: rgba(10, 15, 30, 0.95);
+      padding: 22px 40px;
+      border-radius: 20px;
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+      transition: opacity 0.4s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      #ui-layer { padding: 8px 10px 10px 10px; }
+      .player-avatar { font-size: 1.4rem; }
+      .player-name { font-size: 0.85rem; }
+      .player-score { font-size: 1.15rem; }
+      .donut-wrapper, .donut-wrapper canvas { width: 64px; height: 64px; }
+      .donut-center-text { font-size: 0.8rem; }
+      .donut-player-label { font-size: 0.72rem; }
+      .donut-legend { font-size: 0.6rem; }
+      #question-text { font-size: 0.9rem; }
+      #question-topic { font-size: 0.68rem; padding: 2px 8px; }
+      .option-btn { font-size: 0.82rem; padding: 8px 10px; min-width: 140px; }
+      #question-panel { padding: 10px 12px; }
+      #explanation { font-size: 0.76rem; padding: 6px 8px; }
+      #next-btn { font-size: 0.85rem; padding: 8px 20px; }
+      #player-turn-indicator { font-size: 0.8rem; padding: 6px 14px; }
+      #restart-btn { padding: 7px 12px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">🎮 Memuatkan Kuiz 3D Sains...</div>
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="ui-layer">
+    <div id="top-dashboard">
+      <div id="players-row">
+        <div class="player-card active" id="card-0">
+          <div class="player-avatar">🦊</div>
+          <div class="player-name kautsar-text">Kautsar</div>
+          <div class="player-score" id="score-kautsar">0</div>
+        </div>
+        <div class="player-card" id="card-1">
+          <div class="player-avatar">🐬</div>
+          <div class="player-name raihan-text">Raihan</div>
+          <div class="player-score" id="score-raihan">0</div>
+        </div>
+        <div class="player-card" id="card-2">
+          <div class="player-avatar">🦄</div>
+          <div class="player-name mia-text">Mia</div>
+          <div class="player-score" id="score-mia">0</div>
+        </div>
+      </div>
+
+      <div id="donut-section">
+        <div class="donut-header">📊 Graf Donat Betul vs Salah (Semasa)</div>
+        <div class="donut-grid">
+          <div class="donut-card">
+            <div class="donut-wrapper">
+              <canvas id="donut-0" width="172" height="172"></canvas>
+              <div class="donut-center-text" id="donut-total-0">0</div>
+            </div>
+            <div class="donut-player-label kautsar-text">🦊 Kautsar</div>
+            <div class="donut-legend">
+              <span><i class="dot-green"></i>Betul</span>
+              <span><i class="dot-red"></i>Salah</span>
+            </div>
+          </div>
+
+          <div class="donut-card">
+            <div class="donut-wrapper">
+              <canvas id="donut-1" width="172" height="172"></canvas>
+              <div class="donut-center-text" id="donut-total-1">0</div>
+            </div>
+            <div class="donut-player-label raihan-text">🐬 Raihan</div>
+            <div class="donut-legend">
+              <span><i class="dot-green"></i>Betul</span>
+              <span><i class="dot-red"></i>Salah</span>
+            </div>
+          </div>
+
+          <div class="donut-card">
+            <div class="donut-wrapper">
+              <canvas id="donut-2" width="172" height="172"></canvas>
+              <div class="donut-center-text" id="donut-total-2">0</div>
+            </div>
+            <div class="donut-player-label mia-text">🦄 Mia</div>
+            <div class="donut-legend">
+              <span><i class="dot-green"></i>Betul</span>
+              <span><i class="dot-red"></i>Salah</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bottom-area">
+      <div id="question-panel">
+        <div id="question-topic">🔬 Topik</div>
+        <div id="question-text">Soalan...</div>
+        <div id="options-container">
+          <button class="option-btn" id="btn-a">A</button>
+          <button class="option-btn" id="btn-b">B</button>
+        </div>
+        <div id="feedback"></div>
+        <div id="explanation"></div>
+        <button id="next-btn">Seterusnya ➡️</button>
+      </div>
+
+      <div id="bottom-controls">
+        <div id="player-turn-indicator">Giliran: 🦊 Kautsar</div>
+        <button id="restart-btn">🔄 Mula Semula</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+
+  <script type="module">
+    // ---------- AUDIO ----------
+    let audioCorrect, audioWrong, audioClick;
+    if (typeof Howl !== 'undefined') {
+      audioCorrect = new Howl({
+        src: ['https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=correct-2-46134.mp3'],
+        volume: 0.5
+      });
+      audioWrong = new Howl({
+        src: ['https://cdn.pixabay.com/download/audio/2021/08/09/audio_6e2b9c1e3b.mp3?filename=wrong-answer-129873.mp3'],
+        volume: 0.5
+      });
+      audioClick = new Howl({
+        src: ['https://cdn.pixabay.com/download/audio/2022/03/15/audio_1c3b5e4b3c.mp3?filename=click-124467.mp3'],
+        volume: 0.3
+      });
+    } else {
+      const noop = { play: () => {} };
+      audioCorrect = audioWrong = audioClick = noop;
+    }
+
+    // ---------- 40 SOALAN KBAT SAINS TAHUN 6 ----------
+    const questions = [
+      {
+        topic: "Daya dan Gerakan — Kelajuan Purata",
+        q: "Sebuah kereta bergerak dari pekan A ke pekan B sejauh 120 km dalam masa 2 jam. Kemudian kereta itu bergerak ke pekan C sejauh 60 km dalam masa 1 jam. Mengapakah kelajuan purata keseluruhan perjalanan berbeza daripada kelajuan pada setiap peringkat?",
+        a: "Kerana kelajuan purata mengambil kira jumlah jarak dibahagi jumlah masa, bukan kelajuan individu setiap peringkat",
+        b: "Kerana kelajuan purata hanya bergantung kepada kelajuan tertinggi yang dicapai kereta",
+        correct: "a",
+        explain: "Cara dapat jawapan: Kelajuan purata = Jumlah jarak ÷ Jumlah masa = (120 + 60) km ÷ (2 + 1) jam = 180 ÷ 3 = 60 km/j. Nilai ini ialah purata keseluruhan, bukan kelajuan setiap peringkat. Pilihan B salah kerana kelajuan purata tidak bergantung pada kelajuan tertinggi sahaja."
+      },
+      {
+        topic: "Ketumpatan — Tenggelam dan Terapung",
+        q: "Seorang murid meletakkan tiga biji bola besi yang sama besar ke dalam tiga bekas berisi air, minyak dan sirap. Bola tenggelam paling cepat dalam sirap dan paling lambat dalam minyak. Apakah kesimpulan yang paling tepat tentang ketumpatan cecair tersebut?",
+        a: "Sirap paling tumpat diikuti air dan minyak paling kurang tumpat",
+        b: "Minyak paling tumpat kerana ia paling ringan dan mudah terapung",
+        correct: "a",
+        explain: "Cara dapat jawapan: Cecair yang lebih tumpat memberikan rintangan/daya apungan yang berbeza dan bola tenggelam lebih cepat atau lebih lambat bergantung ketumpatan relatif. Urutan dari paling tumpat: sirap > air > minyak. Pilihan B salah kerana minyak memang kurang tumpat daripada air."
+      },
+      {
+        topic: "Cahaya — Bayang-bayang",
+        q: "Mengapakah bayang-bayang objek menjadi lebih panjang pada waktu pagi dan petang berbanding tengah hari?",
+        a: "Kerana kedudukan matahari lebih rendah di ufuk menyebabkan sinar cahaya datang pada sudut yang lebih condong",
+        b: "Kerana matahari bergerak lebih perlahan pada waktu pagi dan petang",
+        correct: "a",
+        explain: "Cara dapat jawapan: Bayang-bayang terbentuk apabila cahaya dihalang objek. Apabila matahari rendah di ufuk (pagi/petang), sinar datang pada sudut condong, jadi bayang-bayang menjadi panjang. Pada tengah hari, matahari tinggi, bayang-bayang pendek. Pilihan B salah kerana kelajuan matahari tidak berkaitan dengan panjang bayang."
+      },
+      {
+        topic: "Elektrik — Litar Bersiri",
+        q: "Sebuah litar mengandungi dua mentol yang disusun secara bersiri. Apabila satu mentol rosak, mentol yang satu lagi tidak menyala. Mengapakah ini berlaku?",
+        a: "Kerana arus elektrik hanya mempunyai satu laluan dan litar menjadi terbuka apabila satu mentol rosak",
+        b: "Kerana mentol yang rosak menyerap semua tenaga elektrik daripada bateri",
+        correct: "a",
+        explain: "Cara dapat jawapan: Dalam litar bersiri, arus mengalir melalui satu laluan sahaja. Jika satu mentol rosak, laluan itu terputus (litar terbuka), jadi arus tidak dapat mengalir ke mentol lain. Pilihan B salah kerana mentol rosak tidak menyerap semua tenaga; litar hanya terputus."
+      },
+      {
+        topic: "Haba — Penebat Haba",
+        q: "Mengapakah pemegang periuk diperbuat daripada kayu atau plastik dan bukan daripada logam?",
+        a: "Kerana kayu dan plastik ialah penebat haba yang menghalang haba daripada berpindah ke tangan",
+        b: "Kerana kayu dan plastik lebih murah dan mudah dibentuk",
+        correct: "a",
+        explain: "Cara dapat jawapan: Logam ialah konduktor haba yang baik, jadi haba cepat berpindah ke tangan dan boleh melecurkan. Kayu dan plastik ialah penebat haba yang lambat mengalirkan haba. Pilihan B salah kerana harga bukan sebab utama keselamatan."
+      },
+      {
+        topic: "Kemahiran Sains — Pemboleh Ubah",
+        q: "Seorang murid menanam dua anak pokok yang sama dalam dua bekas. Pokok A disiram setiap hari dan diletakkan di tempat terang. Pokok B disiram setiap hari tetapi diletakkan dalam almari gelap. Selepas seminggu, pokok A segar manakala pokok B layu dan pucat. Apakah pemboleh ubah yang dimanipulasikan dalam eksperimen ini?",
+        a: "Kehadiran cahaya",
+        b: "Jumlah air yang disiram",
+        correct: "a",
+        explain: "Cara dapat jawapan: Pemboleh ubah dimanipulasikan ialah faktor yang sengaja diubah oleh murid. Di sini, murid mengubah keadaan cahaya (terang vs gelap). Jumlah air disiram adalah sama untuk kedua-dua pokok, jadi ia pemboleh ubah dimalarkan. Pilihan B salah."
+      },
+      {
+        topic: "Mikroorganisma — Pengawetan Makanan",
+        q: "Mengapakah makanan yang diproses seperti sardin dalam tin boleh tahan lama walaupun disimpan di rak tanpa peti sejuk?",
+        a: "Kerana proses pengetinan mematikan mikroorganisma dan mengelakkan makanan daripada terdedah kepada udara",
+        b: "Kerana makanan dalam tin mengandungi bahan pengawet yang terlalu banyak",
+        correct: "a",
+        explain: "Cara dapat jawapan: Pengetinan melibatkan pemanasan untuk mematikan mikroorganisma dan pengedapan untuk menghalang udara masuk. Tanpa mikroorganisma dan udara, makanan tidak mudah rosak. Pilihan B salah kerana pengetinan bukan bergantung kepada bahan pengawet berlebihan."
+      },
+      {
+        topic: "Jirim — Pengembangan Gas",
+        q: "Sebuah belon getah ditiup dan diikat. Apabila diletakkan di bawah cahaya matahari, belon itu mengembang. Apabila diletakkan di dalam peti sejuk, belon itu mengecut. Apakah penerangan yang paling tepat?",
+        a: "Gas di dalam belon mengembang apabila dipanaskan dan mengecut apabila disejukkan",
+        b: "Getah belon menyerap cahaya matahari dan menjadi lebih anjal",
+        correct: "a",
+        explain: "Cara dapat jawapan: Gas di dalam belon menerima haba daripada cahaya matahari, zarah gas bergerak lebih cepat dan mengembang, menyebabkan belon mengembang. Apabila disejukkan, zarah gas bergerak lebih perlahan dan mengecut. Pilihan B salah kerana perubahan utama berlaku pada gas."
+      },
+      {
+        topic: "Keselamatan Sains — Peralatan Perlindungan",
+        q: "Mengapakah cermin mata keselamatan perlu dipakai semasa menjalankan eksperimen sains?",
+        a: "Kerana ia melindungi mata daripada percikan bahan kimia atau serpihan kaca yang berbahaya",
+        b: "Kerana ia membantu murid melihat bahan eksperimen dengan lebih jelas",
+        correct: "a",
+        explain: "Cara dapat jawapan: Cermin mata keselamatan ialah alat perlindungan diri (PPE). Fungsinya menghalang percikan bahan kimia, serpihan kaca atau bahan panas daripada masuk ke mata. Pilihan B salah kerana tujuan utamanya keselamatan, bukan penglihatan."
+      },
+      {
+        topic: "Haba — Takat Beku",
+        q: "Seorang murid mendapati bahawa air panas membeku lebih lambat daripada air sejuk apabila kedua-duanya diletakkan dalam peti sejuk. Apakah kesimpulan yang boleh dibuat?",
+        a: "Air panas perlu kehilangan lebih banyak haba sebelum mencapai takat beku",
+        b: "Air sejuk mempunyai ketumpatan yang lebih tinggi daripada air panas",
+        correct: "a",
+        explain: "Cara dapat jawapan: Air panas bermula pada suhu lebih tinggi, jadi ia perlu membebaskan lebih banyak haba untuk turun ke takat beku (0°C). Air sejuk sudah hampir dengan takat beku, jadi lebih cepat membeku. Pilihan B salah kerana ketumpatan tidak menerangkan kadar pembekuan."
+      },
+      {
+        topic: "Fotosintesis — Kitaran Oksigen dan Karbon Dioksida",
+        q: "Mengapakah tumbuhan hijau penting dalam kitaran oksigen dan karbon dioksida di Bumi?",
+        a: "Kerana tumbuhan menyerap karbon dioksida dan membebaskan oksigen melalui proses fotosintesis",
+        b: "Kerana tumbuhan menyerap oksigen dan membebaskan karbon dioksida pada waktu malam sahaja",
+        correct: "a",
+        explain: "Cara dapat jawapan: Fotosintesis menggunakan karbon dioksida + air + cahaya matahari untuk menghasilkan glukosa dan oksigen. Jadi tumbuhan mengurangkan karbon dioksida dan menambah oksigen. Pilihan B salah kerana sumbangan utama ialah membebaskan oksigen melalui fotosintesis pada waktu siang."
+      },
+      {
+        topic: "Magnet — Bahan Feromagnetik",
+        q: "Sebuah magnet didekatkan kepada tiga bahan: paku besi, syiling aluminium dan klip kertas. Hanya paku besi dan klip kertas tertarik. Apakah kesimpulan yang paling tepat?",
+        a: "Magnet hanya menarik bahan feromagnetik seperti besi dan keluli",
+        b: "Magnet menarik semua bahan logam tanpa mengira jenisnya",
+        correct: "a",
+        explain: "Cara dapat jawapan: Magnet hanya menarik bahan feromagnetik (besi, keluli, nikel, kobalt). Aluminium bukan feromagnetik, jadi tidak tertarik. Pilihan B salah kerana bukan semua logam tertarik oleh magnet."
+      },
+      {
+        topic: "Ketumpatan — Kapal Terapung",
+        q: "Mengapakah kapal besar yang diperbuat daripada besi boleh terapung di laut walaupun besi lebih tumpat daripada air?",
+        a: "Kerana bentuk kapal yang berongga menjadikan ketumpatan keseluruhan kapal kurang daripada ketumpatan air",
+        b: "Kerana air laut mengandungi garam yang menolak kapal ke atas",
+        correct: "a",
+        explain: "Cara dapat jawapan: Ketumpatan = jisim ÷ isipadu. Kapal berongga mempunyai isipadu besar (termasuk ruang udara), jadi ketumpatan keseluruhan kapal menjadi kurang daripada ketumpatan air. Objek terapung apabila ketumpatannya kurang daripada cecair. Pilihan B salah kerana garam tidak menolak kapal ke atas secara ajaib."
+      },
+      {
+        topic: "Jirim — Gelembung Udara Semasa Pemanasan",
+        q: "Seorang murid memanaskan air dalam bikar dan mendapati gelembung udara naik ke permukaan sebelum air mendidih. Apakah yang diwakili oleh gelembung tersebut?",
+        a: "Udara yang larut dalam air yang keluar apabila air dipanaskan",
+        b: "Wap air yang terbentuk daripada air yang sudah mendidih",
+        correct: "a",
+        explain: "Cara dapat jawapan: Sebelum air mendidih, gelembung yang naik ialah udara yang larut dalam air. Apabila suhu meningkat, keterlarutan gas berkurang dan gas keluar. Wap air pula terbentuk semasa air mendidih. Pilihan B salah kerana air belum mendidih."
+      },
+      {
+        topic: "Elektrik — Keselamatan",
+        q: "Mengapakah kita perlu mengeringkan tangan sebelum menyentuh suis elektrik?",
+        a: "Kerana air ialah konduktor elektrik yang boleh menyebabkan renjatan elektrik",
+        b: "Kerana tangan yang basah akan merosakkan suis elektrik",
+        correct: "a",
+        explain: "Cara dapat jawapan: Air (terutamanya air paip yang mengandungi mineral) ialah konduktor elektrik. Tangan basah mengurangkan rintangan elektrik dan membolehkan arus mengalir ke badan, menyebabkan renjatan. Pilihan B salah kerana bahaya utama ialah renjatan kepada manusia."
+      },
+      {
+        topic: "Ketumpatan — Telur dalam Air Garam",
+        q: "Dalam satu eksperimen, seorang murid meletakkan dua biji telur dalam air: telur A dalam air biasa dan telur B dalam air garam. Telur A tenggelam manakala telur B terapung. Apakah inferens yang paling tepat?",
+        a: "Air garam lebih tumpat daripada telur manakala air biasa kurang tumpat daripada telur",
+        b: "Telur B lebih ringan daripada telur A kerana saiznya lebih kecil",
+        correct: "a",
+        explain: "Cara dapat jawapan: Objek tenggelam jika ketumpatannya lebih tinggi daripada cecair, dan terapung jika lebih rendah. Telur A tenggelam dalam air biasa → telur lebih tumpat daripada air. Telur B terapung dalam air garam → air garam lebih tumpat daripada telur. Pilihan B salah kerana saiz telur tidak dinyatakan berbeza."
+      },
+      {
+        topic: "Bumi dan Angkasa — Cahaya Bulan",
+        q: "Mengapakah bulan kelihatan bercahaya pada waktu malam walaupun bulan tidak menghasilkan cahaya sendiri?",
+        a: "Kerana bulan memantulkan cahaya matahari",
+        b: "Kerana bulan mempunyai cahaya tersendiri yang hanya kelihatan pada waktu malam",
+        correct: "a",
+        explain: "Cara dapat jawapan: Bulan ialah jasad tidak bercahaya. Ia kelihatan terang kerana memantulkan cahaya matahari ke arah Bumi. Pilihan B salah kerana bulan memang tidak menghasilkan cahaya sendiri."
+      },
+      {
+        topic: "Tenaga — Tenaga Kinetik",
+        q: "Sebuah roda basikal berputar lebih cepat apabila dikayuh dengan kuat. Apakah yang berlaku kepada tenaga kinetik roda tersebut?",
+        a: "Tenaga kinetik meningkat kerana kelajuan roda bertambah",
+        b: "Tenaga kinetik berkurang kerana roda menggunakan lebih banyak tenaga",
+        correct: "a",
+        explain: "Cara dapat jawapan: Tenaga kinetik bergantung kepada kelajuan: semakin cepat objek bergerak, semakin tinggi tenaga kinetiknya. Apabila roda berputar lebih cepat, kelajuan bertambah, jadi tenaga kinetik meningkat. Pilihan B salah."
+      },
+      {
+        topic: "Cahaya dan Bunyi — Kelajuan",
+        q: "Mengapakah kita melihat kilat dahulu sebelum mendengar guruh?",
+        a: "Kerana cahaya bergerak lebih cepat daripada bunyi",
+        b: "Kerana kilat berlaku lebih awal daripada guruh",
+        correct: "a",
+        explain: "Cara dapat jawapan: Cahaya bergerak kira-kira 300,000 km/s manakala bunyi hanya kira-kira 340 m/s di udara. Jadi cahaya kilat sampai ke mata hampir serta-merta, manakala bunyi guruh mengambil masa. Pilihan B salah kerana kilat dan guruh berlaku serentak."
+      },
+      {
+        topic: "Fotosintesis — Klorofil dan Cahaya",
+        q: "Seorang murid menutup sebahagian daun pokok dengan kertas hitam selama seminggu. Daun yang ditutup menjadi pucat. Apakah kesimpulan yang paling tepat?",
+        a: "Cahaya diperlukan untuk daun menghasilkan klorofil dan menjalankan fotosintesis",
+        b: "Kertas hitam menyerap air daripada daun menyebabkan daun menjadi pucat",
+        correct: "a",
+        explain: "Cara dapat jawapan: Daun yang ditutup tidak mendapat cahaya, jadi fotosintesis tidak berlaku dan klorofil tidak dihasilkan, menyebabkan daun pucat. Ini membuktikan cahaya diperlukan. Pilihan B salah kerana kertas hitam tidak menyerap air daripada daun."
+      },
+      {
+        topic: "Haba — Pengembangan dan Pengecutan Bahan",
+        q: "Mengapakah jambatan dan bangunan besar mempunyai sambungan pengembangan (expansion joint)?",
+        a: "Kerana bahan binaan mengembang apabila panas dan mengecut apabila sejuk, dan sambungan ini mengelakkan keretakan",
+        b: "Kerana sambungan ini memudahkan kenderaan melintas jambatan",
+        correct: "a",
+        explain: "Cara dapat jawapan: Bahan seperti konkrit dan besi mengembang apabila dipanaskan (siang) dan mengecut apabila disejukkan (malam). Sambungan pengembangan memberi ruang untuk perubahan ini supaya struktur tidak retak. Pilihan B salah."
+      },
+      {
+        topic: "Elektrik — Litar Selari",
+        q: "Sebuah bateri disambungkan kepada tiga mentol yang disusun secara selari. Apabila satu mentol dibuang, dua mentol lain masih menyala. Apakah kelebihan litar selari berdasarkan situasi ini?",
+        a: "Setiap mentol mempunyai laluan arus yang berasingan, jadi kerosakan satu mentol tidak menjejaskan yang lain",
+        b: "Litar selari menggunakan kurang tenaga elektrik daripada litar bersiri",
+        correct: "a",
+        explain: "Cara dapat jawapan: Dalam litar selari, setiap cabang mempunyai laluan arus sendiri. Jika satu cabang terputus, cabang lain masih lengkap dan arus boleh mengalir. Pilihan B salah kerana litar selari biasanya menggunakan lebih banyak tenaga."
+      },
+      {
+        topic: "Haba — Penyejatan Peluh",
+        q: "Mengapakah peluh keluar dari kulit kita apabila cuaca panas?",
+        a: "Kerana peluh menyejat dan menyerap haba daripada badan, seterusnya menyejukkan badan",
+        b: "Kerana badan perlu membuang lebihan air yang diminum",
+        correct: "a",
+        explain: "Cara dapat jawapan: Apabila cuaca panas, badan mengeluarkan peluh. Peluh menyejat dengan menyerap haba daripada kulit, menyebabkan suhu badan menurun (penyejukan). Pilihan B salah kerana tujuan utama peluh ialah pengawalan suhu."
+      },
+      {
+        topic: "Jirim — Perubahan Keadaan",
+        q: "Seorang murid mendapati bahawa ais yang diletakkan di atas meja basah lama-kelamaan menjadi air. Apakah perubahan keadaan jirim yang berlaku?",
+        a: "Pepejal kepada cecair melalui proses peleburan",
+        b: "Cecair kepada gas melalui proses penyejatan",
+        correct: "a",
+        explain: "Cara dapat jawapan: Ais ialah pepejal. Apabila menerima haba daripada persekitaran, ais berubah menjadi air (cecair). Perubahan pepejal → cecair dipanggil peleburan. Pilihan B salah kerana penyejatan ialah cecair → gas."
+      },
+      {
+        topic: "Teknologi Sains — Sungkup (Greenhouse)",
+        q: "Mengapakah petani menggunakan sungkup (greenhouse) untuk menanam sayur-sayuran tertentu?",
+        a: "Kerana sungkup memerangkap haba dan kelembapan, mewujudkan persekitaran yang sesuai untuk pertumbuhan tanaman",
+        b: "Kerana sungkup menghalang serangga daripada memakan sayur",
+        correct: "a",
+        explain: "Cara dapat jawapan: Sungkup diperbuat daripada kaca atau plastik lutsinar yang membenarkan cahaya masuk tetapi memerangkap haba (kesan rumah hijau). Suhu dan kelembapan terkawal, sesuai untuk tanaman. Pilihan B salah kerana tujuan utama ialah kawalan iklim."
+      },
+      {
+        topic: "Tenaga — Geseran dan Perubahan Tenaga",
+        q: "Sebuah gasing berputar di atas lantai dan akhirnya berhenti. Apakah yang berlaku kepada tenaga kinetik gasing tersebut?",
+        a: "Tenaga kinetik bertukar kepada tenaga bunyi dan haba akibat geseran dengan lantai dan udara",
+        b: "Tenaga kinetik hilang sepenuhnya tanpa bertukar kepada bentuk tenaga lain",
+        correct: "a",
+        explain: "Cara dapat jawapan: Tenaga tidak boleh dicipta atau dimusnahkan, hanya bertukar bentuk. Geseran antara gasing dengan lantai dan udara menukarkan tenaga kinetik kepada haba dan bunyi. Pilihan B salah kerana tenaga tidak hilang begitu sahaja."
+      },
+      {
+        topic: "Haba — Warna dan Penyerapan Haba",
+        q: "Mengapakah manusia perlu memakai pakaian berwarna terang di kawasan padang pasir?",
+        a: "Kerana warna terang memantulkan cahaya matahari dan haba, membantu mengekalkan suhu badan yang lebih rendah",
+        b: "Kerana warna terang menyerap lebih banyak haba daripada matahari",
+        correct: "a",
+        explain: "Cara dapat jawapan: Warna terang (putih) memantulkan sebahagian besar cahaya dan haba, jadi kurang haba diserap. Warna gelap menyerap lebih banyak haba. Di padang pasir yang panas, pakaian terang membantu badan kekal sejuk. Pilihan B salah."
+      },
+      {
+        topic: "Kemahiran Sains — Pemboleh Ubah Dimalarkan",
+        q: "Dalam satu eksperimen, seorang murid meletakkan dua cawan air yang sama banyak: cawan P di bawah kipas dan cawan Q di tempat tenang. Air dalam cawan P menyejat lebih cepat. Apakah pemboleh ubah yang dimalarkan?",
+        a: "Jumlah air dan suhu air",
+        b: "Kelajuan angin dan jumlah air",
+        correct: "a",
+        explain: "Cara dapat jawapan: Pemboleh ubah dimalarkan ialah faktor yang sama untuk kedua-dua keadaan. Di sini, jumlah air sama dan suhu air sama. Pemboleh ubah dimanipulasikan ialah kelajuan angin (kipas vs tenang). Pilihan B salah."
+      },
+      {
+        topic: "Ekosistem — Cacing Tanah",
+        q: "Mengapakah cacing tanah penting kepada kesuburan tanah?",
+        a: "Kerana cacing tanah menggemburkan tanah dan menguraikan bahan organik menjadi nutrien untuk tumbuhan",
+        b: "Kerana cacing tanah memakan akar tumbuhan yang rosak",
+        correct: "a",
+        explain: "Cara dapat jawapan: Cacing tanah membuat liang dalam tanah yang menggemburkan dan membolehkan udara serta air masuk. Ia juga menguraikan bahan organik menjadi nutrien yang boleh diserap tumbuhan. Pilihan B salah."
+      },
+      {
+        topic: "Haba — Perpindahan Haba",
+        q: "Sebuah termometer menunjukkan suhu 25°C di dalam bilik dan 40°C di luar rumah pada tengah hari. Apakah kesimpulan yang paling tepat tentang haba?",
+        a: "Haba berpindah dari kawasan bersuhu lebih tinggi ke kawasan bersuhu lebih rendah",
+        b: "Suhu di luar rumah lebih tinggi kerana matahari menghasilkan lebih banyak oksigen",
+        correct: "a",
+        explain: "Cara dapat jawapan: Haba sentiasa berpindah dari kawasan bersuhu tinggi ke kawasan bersuhu rendah. Di luar 40°C, di dalam 25°C, jadi haba akan berpindah dari luar ke dalam jika pintu dibuka. Pilihan B salah."
+      },
+      {
+        topic: "Bumi dan Angkasa — Gerhana Matahari",
+        q: "Mengapakah kita tidak boleh melihat gerhana matahari dengan mata kasar?",
+        a: "Kerana cahaya matahari yang terlalu terang boleh merosakkan retina mata",
+        b: "Kerana gerhana matahari hanya berlaku pada waktu malam",
+        correct: "a",
+        explain: "Cara dapat jawapan: Melihat matahari secara langsung, termasuk semasa gerhana, boleh menyebabkan kerosakan kekal pada retina kerana keamatan cahaya terlalu tinggi. Pilihan B salah kerana gerhana matahari berlaku pada waktu siang."
+      },
+      {
+        topic: "Jirim — Kadar Larutan",
+        q: "Seorang murid mencampurkan gula ke dalam air panas dan air sejuk. Gula larut lebih cepat dalam air panas. Apakah kesimpulan yang paling tepat?",
+        a: "Kadar larutan meningkat apabila suhu pelarut meningkat",
+        b: "Air panas mempunyai ketumpatan yang lebih rendah daripada air sejuk",
+        correct: "a",
+        explain: "Cara dapat jawapan: Apabila suhu air meningkat, zarah air bergerak lebih cepat dan lebih berkesan memecahkan zarah gula, jadi gula larut lebih cepat. Pilihan B salah kerana ketumpatan tidak menerangkan kadar larutan."
+      },
+      {
+        topic: "Haiwan — Pernafasan Insang",
+        q: "Mengapakah ikan di dalam akuarium perlu mendapat bekalan oksigen yang mencukupi?",
+        a: "Kerana ikan bernafas menggunakan insang untuk menyerap oksigen yang larut dalam air",
+        b: "Kerana ikan memerlukan oksigen untuk membantu makanan tenggelam ke dasar akuarium",
+        correct: "a",
+        explain: "Cara dapat jawapan: Ikan bernafas menggunakan insang untuk menyerap oksigen yang larut dalam air. Jika oksigen larut tidak cukup, ikan sukar bernafas. Pilihan B salah."
+      },
+      {
+        topic: "Daya — Inersia",
+        q: "Sebuah bas bergerak dan tiba-tiba berhenti. Penumpang terdorong ke hadapan. Apakah prinsip sains yang menerangkan fenomena ini?",
+        a: "Inersia, iaitu kecenderungan objek untuk kekal dalam keadaan gerakan atau rehat",
+        b: "Geseran antara tayar bas dengan jalan raya",
+        correct: "a",
+        explain: "Cara dapat jawapan: Inersia ialah sifat objek yang cenderung kekal dalam keadaan asal. Apabila bas berhenti tiba-tiba, badan penumpang masih mempunyai kecenderungan untuk terus bergerak ke hadapan. Pilihan B salah."
+      },
+      {
+        topic: "Tumbuhan — Penyesuaian Kaktus",
+        q: "Mengapakah tumbuhan kaktus mempunyai daun yang kecil dan berduri?",
+        a: "Kerana ia mengurangkan kehilangan air melalui transpirasi dalam persekitaran yang kering",
+        b: "Kerana duri membantu kaktus menyerap lebih banyak cahaya matahari",
+        correct: "a",
+        explain: "Cara dapat jawapan: Kaktus hidup di kawasan kering. Daun yang kecil dan berduri mengurangkan luas permukaan untuk transpirasi, jadi kurang air hilang. Pilihan B salah."
+      },
+      {
+        topic: "Jirim — Penyejatan dan Bekas Tertutup",
+        q: "Seorang murid mendapati bahawa air dalam bekas tertutup tidak berkurang walaupun dibiarkan selama seminggu, manakala air dalam bekas terbuka berkurang. Apakah kesimpulan yang paling tepat?",
+        a: "Penyejatan berlaku lebih cepat apabila air terdedah kepada udara terbuka",
+        b: "Air dalam bekas tertutup tidak mempunyai tenaga untuk menyejat",
+        correct: "a",
+        explain: "Cara dapat jawapan: Dalam bekas tertutup, wap air terkumpul dan mencapai keseimbangan dengan air, jadi jumlah air tidak berkurang banyak. Dalam bekas terbuka, wap air terus hilang ke udara. Pilihan B salah."
+      },
+      {
+        topic: "Ekosistem — Rangkaian Makanan",
+        q: "Mengapakah rangkaian makanan dalam ekosistem penting untuk kestabilan alam?",
+        a: "Kerana setiap organisma bergantung kepada organisma lain untuk tenaga, dan gangguan boleh menjejaskan seluruh ekosistem",
+        b: "Kerana rangkaian makanan hanya melibatkan haiwan pemangsa sahaja",
+        correct: "a",
+        explain: "Cara dapat jawapan: Rangkaian makanan menunjukkan aliran tenaga daripada pengeluar kepada pengguna. Jika satu organisma terganggu, organisma lain yang bergantung padanya turut terjejas. Pilihan B salah."
+      },
+      {
+        topic: "Tenaga — Perubahan Tenaga Loceng Elektrik",
+        q: "Sebuah loceng elektrik berbunyi apabila suis ditutup. Apakah perubahan tenaga yang berlaku?",
+        a: "Tenaga elektrik bertukar kepada tenaga bunyi dan tenaga haba",
+        b: "Tenaga bunyi bertukar kepada tenaga elektrik",
+        correct: "a",
+        explain: "Cara dapat jawapan: Loceng elektrik menggunakan tenaga elektrik daripada bateri. Tenaga elektrik ditukarkan kepada tenaga bunyi (loceng berbunyi) dan sedikit tenaga haba (wayar menjadi panas). Pilihan B salah."
+      },
+      {
+        topic: "Bumi dan Angkasa — Lapisan Ozon",
+        q: "Mengapakah lapisan ozon di atmosfera penting kepada kehidupan di Bumi?",
+        a: "Kerana ozon menyerap sebahagian besar sinaran ultraviolet yang berbahaya daripada matahari",
+        b: "Kerana ozon menghasilkan oksigen untuk manusia bernafas",
+        correct: "a",
+        explain: "Cara dapat jawapan: Lapisan ozon di stratosfera menyerap sinaran ultraviolet (UV) berbahaya daripada matahari. Tanpa ozon, sinaran UV boleh menyebabkan kanser kulit dan merosakkan tumbuhan. Pilihan B salah."
+      },
+      {
+        topic: "Elektrik — Elektromagnet",
+        q: "Seorang murid menjalankan eksperimen untuk menguji kekuatan elektromagnet dengan menggunakan paku besi, wayar kuprum dan bateri. Apabila bilangan lilitan wayar ditambah, bilangan klip kertas yang tertarik bertambah. Apakah kesimpulan yang paling tepat?",
+        a: "Kekuatan elektromagnet meningkat apabila bilangan lilitan wayar bertambah",
+        b: "Kekuatan elektromagnet bergantung kepada saiz paku besi sahaja",
+        correct: "a",
+        explain: "Cara dapat jawapan: Dalam eksperimen ini, pemboleh ubah dimanipulasikan ialah bilangan lilitan wayar. Apabila lilitan bertambah, medan magnet menjadi lebih kuat, jadi lebih banyak klip kertas tertarik. Pilihan B salah."
+      }
+    ];
+
+    // ---------- STATE ----------
+    let currentQuestionIndex = 0;
+    let currentPlayer = 0;
+    let gameActive = true;
+    let answered = false;
+
+    const players = [
+      { name: "Kautsar", avatar: "🦊", score: 0, betul: 0, salah: 0, color: "#ff7b7b" },
+      { name: "Raihan", avatar: "🐬", score: 0, betul: 0, salah: 0, color: "#63b3ff" },
+      { name: "Mia", avatar: "🦄", score: 0, betul: 0, salah: 0, color: "#c084fc" }
+    ];
+
+    // ---------- THREE.JS 3D SCENE ----------
+    function init3DScene() {
+      if (typeof THREE === 'undefined') return;
+
+      const canvas = document.getElementById('bg-canvas');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a0f1e);
+
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 2, 8);
+      camera.lookAt(0, 1, 0);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const ambientLight = new THREE.AmbientLight(0x404060);
+      scene.add(ambientLight);
+
+      const mainLight = new THREE.PointLight(0xFFD700, 1, 30);
+      mainLight.position.set(5, 10, 7);
+      scene.add(mainLight);
+
+      const fillLight = new THREE.PointLight(0x00BFFF, 0.5, 30);
+      fillLight.position.set(-5, 3, 5);
+      scene.add(fillLight);
+
+      const backLight = new THREE.PointLight(0xFF69B4, 0.4, 30);
+      backLight.position.set(0, 4, -8);
+      scene.add(backLight);
+
+      const starsGeometry = new THREE.BufferGeometry();
+      const starsCount = 1500;
+      const starPositions = new Float32Array(starsCount * 3);
+      for (let i = 0; i < starsCount * 3; i += 3) {
+        starPositions[i] = (Math.random() - 0.5) * 180;
+        starPositions[i+1] = (Math.random() - 0.5) * 180;
+        starPositions[i+2] = (Math.random() - 0.5) * 180;
+      }
+      starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, transparent: true });
+      const stars = new THREE.Points(starsGeometry, starsMaterial);
+      scene.add(stars);
+
+      const floorGeometry = new THREE.CircleGeometry(6, 64);
+      const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1f3a, emissive: 0x0a0f1e, roughness: 0.5, metalness: 0.2 });
+      const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.5;
+      scene.add(floor);
+
+      const ringGeometry = new THREE.TorusGeometry(2.5, 0.05, 16, 100);
+      const ringMaterial = new THREE.MeshStandardMaterial({ color: 0xFFD700, emissive: 0xFFD700, emissiveIntensity: 0.8 });
+      const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.2;
+      scene.add(ring);
+
+      const playerPositions = [
+        { x: -2.5, y: 1.5, z: 0, color: 0xff7b7b },
+        { x: 0, y: 1.8, z: -2, color: 0x63b3ff },
+        { x: 2.5, y: 1.5, z: 0, color: 0xc084fc }
+      ];
+
+      const playerSpheres = [];
+      playerPositions.forEach((pos) => {
+        const geometry = new THREE.SphereGeometry(0.4, 32, 32);
+        const material = new THREE.MeshStandardMaterial({
+          color: pos.color,
+          emissive: pos.color,
+          emissiveIntensity: 0.35,
+          roughness: 0.3,
+          metalness: 0.1
+        });
+        const sphere = new THREE.Mesh(geometry, material);
+        sphere.position.set(pos.x, pos.y, pos.z);
+        scene.add(sphere);
+        playerSpheres.push(sphere);
+
+        const haloGeo = new THREE.TorusGeometry(0.55, 0.03, 16, 32);
+        const haloMat = new THREE.MeshStandardMaterial({ color: pos.color, emissive: pos.color, emissiveIntensity: 0.8 });
+        const halo = new THREE.Mesh(haloGeo, haloMat);
+        halo.rotation.x = Math.PI / 2;
+        halo.position.set(pos.x, pos.y + 0.1, pos.z);
+        scene.add(halo);
+      });
+
+      const moonGeo = new THREE.TorusGeometry(1, 0.2, 16, 32, Math.PI);
+      const moonMat = new THREE.MeshStandardMaterial({ color: 0xFFD700, emissive: 0xFFD700, emissiveIntensity: 0.5 });
+      const moon = new THREE.Mesh(moonGeo, moonMat);
+      moon.position.set(0, 4, -4);
+      moon.rotation.z = Math.PI / 4;
+      moon.rotation.x = Math.PI / 3;
+      scene.add(moon);
+
+      for (let i = 0; i < 8; i++) {
+        const lanternGeo = new THREE.CylinderGeometry(0.15, 0.25, 0.4, 8);
+        const lanternMat = new THREE.MeshStandardMaterial({ color: 0xFFA500, emissive: 0xFFA500, emissiveIntensity: 0.6 });
+        const lantern = new THREE.Mesh(lanternGeo, lanternMat);
+        const angle = (i / 8) * Math.PI * 2;
+        const radius = 5;
+        lantern.position.set(Math.cos(angle) * radius, 2 + Math.sin(i * 1.5) * 0.5, Math.sin(angle) * radius);
+        scene.add(lantern);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsedTime = performance.now() * 0.001;
+
+        stars.rotation.y += 0.0001;
+        playerSpheres.forEach((sphere, i) => {
+          const baseY = playerPositions[i].y;
+          sphere.position.y = baseY + Math.sin(elapsedTime * 2 + i) * 0.1;
+          sphere.rotation.y += 0.01;
+        });
+
+        ring.scale.setScalar(1 + Math.sin(elapsedTime * 3) * 0.05);
+        ring.rotation.z += 0.005;
+        moon.rotation.y += 0.002;
+
+        camera.position.x = Math.sin(elapsedTime * 0.2) * 0.5;
+        camera.position.y = 2 + Math.sin(elapsedTime * 0.5) * 0.2;
+        camera.lookAt(0, 1.5, 0);
+
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ---------- GRAF DONAT ----------
+    function drawPlayerDonut(index) {
+      const canvas = document.getElementById(`donut-${index}`);
+      const ctx = canvas.getContext('2d');
+      const p = players[index];
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerR = w * 0.42;
+      const innerR = w * 0.28;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const total = p.betul + p.salah;
+      const centerTextEl = document.getElementById(`donut-total-${index}`);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fill();
+
+      if (total === 0) {
+        centerTextEl.textContent = "0";
+        return;
+      }
+
+      const startAngle = -Math.PI / 2;
+      const betulRatio = p.betul / total;
+      const betulEnd = startAngle + betulRatio * Math.PI * 2;
+      const fullEnd = startAngle + Math.PI * 2;
+
+      if (p.betul > 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, startAngle, betulEnd);
+        ctx.arc(cx, cy, innerR, betulEnd, startAngle, true);
+        ctx.closePath();
+        ctx.fillStyle = "#4ade80";
+        ctx.fill();
+      }
+
+      if (p.salah > 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, betulEnd, fullEnd);
+        ctx.arc(cx, cy, innerR, fullEnd, betulEnd, true);
+        ctx.closePath();
+        ctx.fillStyle = "#f87171";
+        ctx.fill();
+      }
+
+      centerTextEl.textContent = total;
+    }
+
+    function drawAllDonuts() {
+      for (let i = 0; i < players.length; i++) {
+        drawPlayerDonut(i);
+      }
+    }
+
+    // ---------- LOGIK KUIZ ----------
+    const questionTopic = document.getElementById('question-topic');
+    const questionText = document.getElementById('question-text');
+    const btnA = document.getElementById('btn-a');
+    const btnB = document.getElementById('btn-b');
+    const feedbackDiv = document.getElementById('feedback');
+    const explanationDiv = document.getElementById('explanation');
+    const nextBtn = document.getElementById('next-btn');
+    const playerTurnIndicator = document.getElementById('player-turn-indicator');
+    const loader = document.getElementById('loader');
+
+    const scoreEls = [
+      document.getElementById('score-kautsar'),
+      document.getElementById('score-raihan'),
+      document.getElementById('score-mia')
+    ];
+    const cardEls = [
+      document.getElementById('card-0'),
+      document.getElementById('card-1'),
+      document.getElementById('card-2')
+    ];
+
+    function updateScoreboard() {
+      players.forEach((p, i) => {
+        scoreEls[i].textContent = p.score;
+      });
+    }
+
+    function updateActiveCard() {
+      cardEls.forEach((card, i) => {
+        card.classList.toggle('active', i === currentPlayer);
+      });
+    }
+
+    function updatePlayerTurnIndicator() {
+      const p = players[currentPlayer];
+      playerTurnIndicator.textContent = `Giliran: ${p.avatar} ${p.name}`;
+      playerTurnIndicator.style.color = p.color;
+      playerTurnIndicator.style.borderColor = p.color;
+      playerTurnIndicator.style.boxShadow = `0 0 18px ${p.color}`;
+    }
+
+    function loadQuestion() {
+      if (!gameActive) return;
+      if (currentQuestionIndex >= questions.length) {
+        endGame();
+        return;
+      }
+      const q = questions[currentQuestionIndex];
+      questionTopic.textContent = `🔬 Topik: ${q.topic}`;
+      questionText.textContent = q.q;
+      btnA.textContent = `A. ${q.a}`;
+      btnB.textContent = `B. ${q.b}`;
+      btnA.classList.remove('disabled', 'correct-highlight');
+      btnB.classList.remove('disabled', 'correct-highlight');
+      feedbackDiv.textContent = '';
+      feedbackDiv.className = '';
+      explanationDiv.textContent = '';
+      explanationDiv.classList.remove('show');
+      nextBtn.classList.remove('show');
+      answered = false;
+    }
+
+    function handleAnswer(selected) {
+      if (answered || !gameActive) return;
+      answered = true;
+
+      const q = questions[currentQuestionIndex];
+      const isCorrect = (selected === q.correct);
+
+      btnA.classList.add('disabled');
+      btnB.classList.add('disabled');
+
+      if (q.correct === 'a') {
+        btnA.classList.add('correct-highlight');
+      } else {
+        btnB.classList.add('correct-highlight');
+      }
+
+      if (isCorrect) {
+        audioCorrect.play();
+        players[currentPlayer].score += 10;
+        players[currentPlayer].betul += 1;
+        feedbackDiv.textContent = `✅ Betul! +10 markah untuk ${players[currentPlayer].name}`;
+        feedbackDiv.className = 'correct-feedback';
+      } else {
+        audioWrong.play();
+        players[currentPlayer].salah += 1;
+        feedbackDiv.textContent = `❌ Salah! Jawapan betul ialah ${q.correct.toUpperCase()}. ${q.correct === 'a' ? q.a : q.b}`;
+        feedbackDiv.className = 'wrong-feedback';
+      }
+
+      explanationDiv.textContent = `💡 ${q.explain}`;
+      explanationDiv.classList.add('show');
+      nextBtn.classList.add('show');
+
+      updateScoreboard();
+      drawPlayerDonut(currentPlayer);
+    }
+
+    function goToNextQuestion() {
+      if (!answered || !gameActive) return;
+
+      currentQuestionIndex++;
+      currentPlayer = (currentPlayer + 1) % 3;
+      updateActiveCard();
+      updatePlayerTurnIndicator();
+
+      if (currentQuestionIndex < questions.length) {
+        loadQuestion();
+      } else {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      gameActive = false;
+      questionTopic.textContent = '🏁 Kuiz Tamat';
+      questionText.textContent = '🏆 Semua 40 Soalan Selesai!';
+      btnA.classList.add('disabled');
+      btnB.classList.add('disabled');
+      explanationDiv.classList.remove('show');
+      nextBtn.classList.remove('show');
+
+      const winner = players.reduce((a, b) => a.score > b.score ? a : b);
+      feedbackDiv.textContent = `🎉 Pemenang: ${winner.avatar} ${winner.name} dengan ${winner.score} markah!`;
+      feedbackDiv.className = 'correct-feedback';
+      playerTurnIndicator.textContent = 'Kuiz Selesai!';
+      drawAllDonuts();
+    }
+
+    function restartGame() {
+      gameActive = true;
+      currentQuestionIndex = 0;
+      currentPlayer = 0;
+
+      players.forEach(p => {
+        p.score = 0;
+        p.betul = 0;
+        p.salah = 0;
+      });
+
+      updateScoreboard();
+      updateActiveCard();
+      updatePlayerTurnIndicator();
+      drawAllDonuts();
+
+      feedbackDiv.textContent = '';
+      feedbackDiv.className = '';
+      explanationDiv.textContent = '';
+      explanationDiv.classList.remove('show');
+      nextBtn.classList.remove('show');
+      loadQuestion();
+      audioClick.play();
+    }
+
+    btnA.addEventListener('click', () => {
+      audioClick.play();
+      handleAnswer('a');
+    });
+    btnB.addEventListener('click', () => {
+      audioClick.play();
+      handleAnswer('b');
+    });
+    nextBtn.addEventListener('click', () => {
+      audioClick.play();
+      goToNextQuestion();
+    });
+    document.getElementById('restart-btn').addEventListener('click', restartGame);
+
+    // ---------- MULA ----------
+    function startGameUI() {
+      updateScoreboard();
+      updateActiveCard();
+      updatePlayerTurnIndicator();
+      drawAllDonuts();
+      loadQuestion();
+      loader.classList.add('hidden');
+    }
+
+    startGameUI();
+
+    setTimeout(() => {
+      loader.classList.add('hidden');
+    }, 1500);
+
+    import('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js')
+      .then((THREE_MODULE) => {
+        window.THREE = THREE_MODULE;
+        init3DScene();
+      })
+      .catch((err) => {
+        console.warn('3D scene tidak dapat dimuatkan, mod 2D digunakan:', err);
+      });
+  </script>
+</body>
+</html>
